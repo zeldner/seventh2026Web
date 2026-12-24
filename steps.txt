@@ -2,7 +2,7 @@ npm create vite@latest agent-v4 -- --template react
 cd agent-v4
 npm install
 install tailwind : 
-    npm install tailwindcss@next @tailwindcss/vite@next
+    npm install tailwindcss @tailwindcss/vite
     in index.css :
          delete everything
          Add this one single line : @import "tailwindcss";
@@ -11,14 +11,17 @@ install tailwind :
          plugins: [react(), tailwindcss()],
 
 Install the AI SDK : 
-    npm install @google/generative-ai
+    npm install @google/genai
 
     Get the Real Key
         Go to Google AI Studio (aistudio.google.com).
             https://aistudio.google.com/app/api-keys
         Click the blue "Get API key" button.
         Click "Create API key".
-        Copy the long code that starts with AIza...
+        Copy the long code.
+        Copy agent/.env.example to agent/.env and paste the code after VITE_API_KEY=
+        Restart npm run dev after every change to .env
+        The key is visible in the browser, so run on localhost only and never deploy it.
 
     npm install react-markdown 
         is a popular React component that safely renders Markdown text strings into actual React elements, which the browser then displays as HTML. It allows developers to easily create text-heavy content like blogs, documentation, or product pages using the simpler Markdown syntax instead of writing extensive JSX tags.
@@ -35,7 +38,7 @@ ai urls :
     ​3. Choose "REST" (The Raw Address)
 
     ​Node.js / Python / Android: These are "Libraries" (SDKs). 
-    They wrap the code in easy functions like genAI.getGenerativeModel().
+    They wrap the code in easy functions like ai.models.generateContent().
 
     ​REST: This stands for "Representational State Transfer." 
 
@@ -59,17 +62,17 @@ ai urls :
     ​
     ​The Method is GET (meaning "Fetch data").
     ​The URL is https://generativelanguage.googleapis.com/v1beta/models.
-    ​Why did we add ?key=${API_KEY}?
+    ​Why did we add the x-goog-api-key header?
 
-    ​The documentation tells us  that every request needs authentication. In the "Raw URL" world (REST), we pass your credentials by adding ?key=YOUR_KEY at the end of the address.
+    ​The documentation tells us  that every request needs authentication. In the "Raw URL" world (REST), we pass your credentials in a request header called x-goog-api-key. (Adding ?key=YOUR_KEY to the address is an older way: the key then ends up in logs and browser history.)
 
     ​So the formula is:
     ​Base Address: https://generativelanguage.googleapis.com
     ​Version: /v1beta
     ​Command: /models
-    ​Auth: ?key=YOUR_KEY
+    ​Auth (header): x-goog-api-key: YOUR_KEY
     ​Result:
-    https://generativelanguage.googleapis.com/v1beta/models?key=YOUR_KEY
+    https://generativelanguage.googleapis.com/v1beta/models
 
     ​Whenever we use a new technology (like OpenAI, Spotify API, Weather API):
     ​Search for "OFFICIAL NAME API Reference".
@@ -81,9 +84,9 @@ ai urls :
 
     We will build a React app that uses two different brains automatically:
 
-        The Examiner (Gemini Flash): Fast, unlimited. It handles the back-and-forth questioning.
+        The Examiner (Gemini Flash-Lite): Fast. It handles the back-and-forth questioning.
 
-        The Coach (Gemini Pro): Deep, limited. It runs only when the exam ends to analyze the "Strategy."
+        The Coach (Gemini Flash): Deeper. It runs only when the exam ends to analyze the "Strategy."
 
 We will use this specific instruction in our code:
 

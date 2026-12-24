@@ -1,1 +1,39 @@
 @import "tailwindcss";
+
+@theme {
+  --animate-fade-in: fade-in 0.4s ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Tailwind resets headings and lists, so style the Markdown answers here */
+@layer components {
+  .markdown {
+    @apply space-y-4 leading-relaxed;
+  }
+  .markdown :is(h1, h2, h3) {
+    @apply text-xl font-bold text-cyan-300;
+  }
+  .markdown ul {
+    @apply list-disc pl-6;
+  }
+  .markdown ol {
+    @apply list-decimal pl-6;
+  }
+  .markdown a {
+    @apply text-cyan-400 underline;
+  }
+  .markdown code {
+    @apply rounded bg-slate-800 px-1 font-mono text-sm;
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-lg bg-slate-800 p-4;
+  }
+}

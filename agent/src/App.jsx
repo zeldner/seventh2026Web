@@ -1,14 +1,17 @@
 // Ilya Zeldner
-import { useState } from "react";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { useState, useRef, useEffect } from "react";
+import { GoogleGenAI } from "@google/genai";
+import { readableError } from "./readableError.js";
 import ReactMarkdown from "react-markdown"; // For rendering markdown
 
-// Initialize Google Generative AI
+// Initialize the Google Gen AI SDK
 // Make sure to set VITE_API_KEY in your .env file
+// WARNING: Vite copies VITE_* values into the public JS bundle.
+// Run this on localhost only - never deploy it with a real key.
 
 const API_KEY = import.meta.env.VITE_API_KEY;
-const genAI = new GoogleGenerativeAI(API_KEY); // Create the Generative AI client
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const ai = API_KEY ? new GoogleGenAI({ apiKey: API_KEY }) : null; // The SDK throws without a key
+const MODEL = "gemini-3.5-flash-lite";
 
 function App() {
   const [task, setTask] = useState("");
@@ -16,6 +19,15 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false); // Track if robot is talking
+  const recognitionRef = useRef(null); // Current microphone session
+
+  // Stop talking and listening when the component is removed
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis.cancel();
+      recognitionRef.current?.abort();
+    };
+  }, []);
 
   // THE SPEAKING FUNCTION (Text -> Sound)
 
@@ -52,14 +64,19 @@ function App() {
     // Don't clear response ,  so the screen doesn't jump
 
     try {
-      const result = await model.generateContent(task); // Generate AI response
-      const text = result.response.text(); // Extract text from response
+      // Generate AI response
+      const result = await ai.models.generateContent({
+        model: MODEL,
+        contents: task,
+      });
+      const text = result.text; // A property, not a function
+      if (!text) throw new Error("The model returned an empty response.");
       setResponse(text); // Update response state
 
       // AUTO-SPEAK: Robot speaks immediately after thinking
       speakText(text);
     } catch (error) {
-      setResponse(`**Error:** ${error.message}`);
+      setResponse(`**Error:** ${readableError(error)}`);
     } finally {
       setIsLoading(false);
     }
@@ -67,6 +84,12 @@ function App() {
 
   // THE LISTENING FUNCTION (Sound -> Text)
   const startListening = () => {
+    // Second click while listening = stop
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
     // If robot is talking, we shut it up ,  so it can listen
     if (isSpeaking) stopSpeaking();
 
@@ -79,19 +102,36 @@ function App() {
     }
 
     const recognition = new SpeechRecognition(); // Create recognition instance
+    recognitionRef.current = recognition;
     recognition.lang = "en-US";
     recognition.interimResults = false;
 
     recognition.onstart = () => setIsListening(true); // Update state when listening starts
     recognition.onend = () => setIsListening(false); // Update state when listening ends
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      // Silence and manual stop are not real errors
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        setResponse(`**Microphone error:** ${event.error}`);
+      }
+    };
 
     recognition.onresult = (event) => {
       const transcript = event.results[0][0].transcript; // Get the transcript from results
-      setTask((prev) => prev + " " + transcript); // Append to existing task
+      setTask((prev) => (prev ? prev + " " + transcript : transcript)); // Append to existing task
     };
 
     recognition.start();
   };
+
+  if (!API_KEY) {
+    return (
+      <p className="min-h-screen bg-slate-950 text-red-300 p-10">
+        VITE_API_KEY is not set. Copy .env.example to .env, add your Gemini key,
+        then restart "npm run dev".
+      </p>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center p-10 gap-8 font-sans">
@@ -125,8 +165,8 @@ function App() {
           {/* RUN BUTTON */}
           <button
             onClick={handleRun}
-            disabled={isLoading || !task}
-            className="flex-[2] bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 text-xl"
+            disabled={isLoading || !task.trim()}
+            className="flex-[2] bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 text-xl disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? "Thinking..." : "🚀 Run"}
           </button>
@@ -165,7 +205,7 @@ function App() {
               </div>
             </div>
           ) : (
-            <div className="prose prose-invert max-w-none">
+            <div className="markdown">
               <ReactMarkdown>{response}</ReactMarkdown>
             </div>
           )}

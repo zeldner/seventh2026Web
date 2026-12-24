@@ -1,26 +1,31 @@
 // Ilya Zeldner
 import { useState } from "react";
 const API_KEY = import.meta.env.VITE_API_KEY;
-function App() {
+function ModelAI() {
   const [logs, setLogs] = useState([]);
   // Tool to find available models
   const checkAvailableModels = async () => {
     addToLog("Checking available models...");
     try {
       // https://generativelanguage.googleapis.com/v1beta/models API endpoint : GET /models
+      // The key goes in a header, not in the URL (URLs end up in logs and history)
+      // pageSize=1000 : the default page holds only 50 models
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${API_KEY}`
+        "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+        { headers: { "x-goog-api-key": API_KEY } }
       ); // Fetch models
       // Check for errors
-      const data = await response.json();
-      if (data.error) {
-        addToLog("❌ API Error: " + data.error.message);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.error) {
+        addToLog(
+          "❌ API Error: " + (data.error?.message ?? `HTTP ${response.status}`)
+        );
       } else {
         addToLog("✅ SUCCESS! Found these models:");
         // Filter for "generateContent" models only
-        const models = data.models
+        const models = (data.models ?? [])
           .filter((m) =>
-            m.supportedGenerationMethods.includes("generateContent")
+            m.supportedGenerationMethods?.includes("generateContent")
           )
           .map((m) => m.name.replace("models/", "")); // Keep only content generation models ,  Clean up names for display
         setLogs((prev) => [...prev, ...models]); // Add models to logs
@@ -30,6 +35,15 @@ function App() {
     }
   };
   const addToLog = (msg) => setLogs((prev) => [...prev, msg]); // Helper to add messages to log
+  if (!API_KEY) {
+    return (
+      <p className="min-h-screen bg-slate-950 text-red-300 p-10">
+        VITE_API_KEY is not set. Copy .env.example to .env, add your Gemini key,
+        then restart "npm run dev".
+      </p>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-black text-green-400 p-10 font-mono">
       <h1 className="text-2xl mb-5">🕵️ Model Diagnostics</h1>
@@ -50,4 +64,4 @@ function App() {
   );
 }
 
-export default App;
+export default ModelAI;
