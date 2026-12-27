@@ -23,8 +23,23 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment variable files (do not commit secrets)
-.env*
 
 # Allow example env files to be committed
 !.env.example
+# סביבה ומפתחות
+.env
+.env.*
+
+# Claude Code והגדרות מקומיות
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# קבצי הפקה זמניים של סרטון ההדגמה
+demo_video/work/
+*.mp4
+*.gitignore
+
+# בניה ולוגים
+node_modules/
+dist/
