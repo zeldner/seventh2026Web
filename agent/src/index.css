@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* "short:" = a low screen, such as a 1366x768 laptop. Used for tighter spacing */
+@custom-variant short (@media (max-height: 820px));
+
 @theme {
   --animate-fade-in: fade-in 0.4s ease-out;
 

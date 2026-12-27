@@ -1,5 +1,6 @@
 // Ilya Zeldner
 import { useState } from "react";
+import Hint from "./Hint.jsx";
 const API_KEY = import.meta.env.VITE_API_KEY;
 function ModelAI() {
   const [logs, setLogs] = useState([]);
@@ -18,10 +19,10 @@ function ModelAI() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.error) {
         addToLog(
-          "❌ API Error: " + (data.error?.message ?? `HTTP ${response.status}`)
+          "API error: " + (data.error?.message ?? `HTTP ${response.status}`)
         );
       } else {
-        addToLog("✅ SUCCESS! Found these models:");
+        addToLog("Success. Found these models:");
         // Filter for "generateContent" models only
         const models = (data.models ?? [])
           .filter((m) =>
@@ -31,7 +32,7 @@ function ModelAI() {
         setLogs((prev) => [...prev, ...models]); // Add models to logs
       }
     } catch (e) {
-      addToLog("❌ Network Error: " + e.message); // Handle network errors
+      addToLog("Network error: " + e.message); // Handle network errors
     }
   };
   const addToLog = (msg) => setLogs((prev) => [...prev, msg]); // Helper to add messages to log
@@ -46,7 +47,7 @@ function ModelAI() {
 
   return (
     <div className="min-h-screen bg-black text-green-400 p-10 font-mono">
-      <h1 className="text-2xl mb-5">🕵️ Model Diagnostics</h1>
+      <h1 className="text-2xl mb-5">Model Diagnostics</h1>
       <div className="flex gap-4 mb-5">
         <button
           onClick={checkAvailableModels}
@@ -59,6 +60,16 @@ function ModelAI() {
         {logs.length === 0
           ? "Click 'List My Models' to start..."
           : logs.map((l, i) => <div key={i}>{l}</div>)}
+      </div>
+      <div className="mt-5">
+        <Hint title="How to choose a model">
+          <strong>Flash-Lite:</strong> fastest and cheapest, for simple or
+          frequent requests. <strong>Flash:</strong> a good default for most
+          apps. <strong>Pro:</strong> for the hardest reasoning, but slower and
+          usually paid. Models are replaced often, so check this list if your
+          code suddenly reports that a model was not found. A model can appear
+          here and still have no free quota for your key.
+        </Hint>
       </div>
     </div>
   );

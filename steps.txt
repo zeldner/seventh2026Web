@@ -12,6 +12,8 @@ install tailwind :
 
 Install the AI SDK : 
     npm install @google/genai
+    npm install zod
+    npm install mathjs
 
     Get the Real Key
         Go to Google AI Studio (aistudio.google.com).
